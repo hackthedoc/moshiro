@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+
+  pull_request:
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.os }} / GCC / ${{ matrix.mode }}
+
+    runs-on: ${{ matrix.os }}
+
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        os:
+          - ubuntu-24.04
+          - windows-latest
+
+        mode:
+          - debug
+          - release
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup MSYS2
+        if: runner.os == 'Windows'
+        id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-doctest
+
+      - name: Configure Windows environment
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          MSYS2_LOCATION: ${{ steps.msys2.outputs.msys2-location }}
+        run: |
+          $ucrt = "$env:MSYS2_LOCATION\ucrt64"
+          "$ucrt\bin" >> $env:GITHUB_PATH
+          "UCRT_ROOT=$ucrt" >> $env:GITHUB_ENV
+
+      - name: Setup xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+
+      - name: Display toolchain versions
+        run: |
+          xmake --version
+          g++ --version
+
+      - name: Configure Linux
+        if: runner.os == 'Linux'
+        run: |
+          xmake f -y -p linux -a x86_64 -m ${{ matrix.mode }} --toolchain=gcc
+
+      - name: Configure Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          xmake f -y -p mingw -a x86_64 -m ${{ matrix.mode }} "--mingw=$env:UCRT_ROOT" --system_doctest=y
+
+      - name: Build
+        run: xmake -y
+
+      - name: Run unit tests
+        run: xmake test
+
+      - name: Verify compiler executable
+        run: xmake run moshc --version
