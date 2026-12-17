@@ -4,7 +4,7 @@
 
 namespace Moshiro {
 
-    [[nodiscard]]
-    std::string_view getVersion() noexcept;
+[[nodiscard]]
+std::string_view GetVersion() noexcept;
 
 }

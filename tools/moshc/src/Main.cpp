@@ -6,9 +6,7 @@
 
 int main(int argc, char** argv) {
     if (argc == 2 && std::string_view{argv[1]} == "--version") {
-        std::cout << "Moshiro Compiler "
-                  << Moshiro::getVersion()
-                  << '\n';
+        std::cout << "Moshiro Compiler " << Moshiro::GetVersion() << '\n';
 
         return EXIT_SUCCESS;
     }

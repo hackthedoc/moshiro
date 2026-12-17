@@ -2,8 +2,8 @@
 
 namespace Moshiro {
 
-    std::string_view getVersion() noexcept {
-        return "0.1.0-dev";
-    }
-
+std::string_view GetVersion() noexcept {
+    return "0.1.0-dev";
 }
+
+} // namespace Moshiro

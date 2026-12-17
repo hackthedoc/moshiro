@@ -1,0 +1,11 @@
+Diagnostics:
+  ClangTidy:
+    FastCheckFilter: Loose
+
+  UnusedIncludes: Strict
+
+Index:
+  Background: Build
+
+Completion:
+  AllScopes: Yes
