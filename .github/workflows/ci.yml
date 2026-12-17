@@ -52,7 +52,6 @@ jobs:
           update: true
           install: >-
             mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-doctest
 
       - name: Configure Windows environment
         if: runner.os == 'Windows'
@@ -83,7 +82,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          xmake f -y -p mingw -a x86_64 -m ${{ matrix.mode }} "--mingw=$env:UCRT_ROOT" --system_doctest=y
+          xmake f -y -p mingw -a x86_64 -m ${{ matrix.mode }} "--mingw=$env:UCRT_ROOT"
 
       - name: Build
         run: xmake -y
