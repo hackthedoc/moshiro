@@ -1,32 +1,65 @@
-# Prerequisites
-*.d
+# Build system
 
-# Compiled Object files
-*.slo
-*.lo
+/build/
+/.xmake/
+
+# Compilation database
+
+/compile_commands.json
+
+# Compiler artifacts
+
 *.o
 *.obj
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
 *.a
 *.lib
-
-# Executables
+*.so
+*.so.*
+*.dylib
+*.dll
 *.exe
 *.out
-*.app
+*.pch
+*.gch
+*.pdb
+*.ilk
+*.exp
+*.d
+
+# Development tools
+
+.cache/
+.clangd/
+.clang-tidy-cache/
+.vs/
+.idea/
+
+# Visual Studio Code
+
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+
+# Testing and coverage
+
+/coverage/
+*.gcda
+*.gcno
+*.gcov
+*.profraw
+*.profdata
+
+# Operating system
+
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary files
+
+*.tmp
+*.swp
+*.swo
+*~
