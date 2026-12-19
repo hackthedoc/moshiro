@@ -1,36 +1,40 @@
 #include "Moshiro/Basic/SourceManager.hpp"
 
+#include "Moshiro/Basic/Assert.hpp"
+
 #include <expected>
 #include <limits>
 #include <optional>
 #include <string_view>
 #include <utility>
 
+
 namespace Moshiro {
-    namespace {
+namespace {
 
-    [[nodiscard]]
-    constexpr SourceManagerError ConvertError(SourceBufferError error) noexcept {
-        switch (error) {
-            case SourceBufferError::OpenFailed:
-                return SourceManagerError::OpenFailed;
+[[nodiscard]]
+constexpr SourceManagerError ConvertError(SourceBufferError error) noexcept {
+    switch (error) {
+    case SourceBufferError::OpenFailed:
+        return SourceManagerError::OpenFailed;
 
-            case SourceBufferError::SizeQueryFailed:
-                return SourceManagerError::SizeQueryFailed;
+    case SourceBufferError::SizeQueryFailed:
+        return SourceManagerError::SizeQueryFailed;
 
-            case SourceBufferError::FileTooLarge:
-                return SourceManagerError::FileTooLarge;
+    case SourceBufferError::FileTooLarge:
+        return SourceManagerError::FileTooLarge;
 
-            case SourceBufferError::ReadFailed:
-                return SourceManagerError::ReadFailed;
-        }
-
-        std::unreachable();
+    case SourceBufferError::ReadFailed:
+        return SourceManagerError::ReadFailed;
     }
 
-    }
+    MOSHIRO_UNREACHABLE("Unknown SourceBufferError value {}", static_cast<unsigned>(error));
+}
 
-std::expected<FileID, SourceManagerError> SourceManager::LoadFile(const std::filesystem::path& path) {
+} // namespace
+
+std::expected<FileID, SourceManagerError> SourceManager::LoadFile(
+    const std::filesystem::path& path) {
     auto buffer = SourceBuffer::FromFile(path);
     if (!buffer) {
         return std::unexpected(ConvertError(buffer.error()));
@@ -38,7 +42,8 @@ std::expected<FileID, SourceManagerError> SourceManager::LoadFile(const std::fil
     return RegisterBuffer(path.string(), std::move(*buffer));
 }
 
-std::expected<FileID, SourceManagerError> SourceManager::AddBuffer(std::string name, std::string content) {
+std::expected<FileID, SourceManagerError> SourceManager::AddBuffer(
+    std::string name, std::string content) {
     auto buffer = SourceBuffer::FromMemory(std::move(content));
     if (!buffer) {
         return std::unexpected(ConvertError(buffer.error()));
@@ -46,7 +51,8 @@ std::expected<FileID, SourceManagerError> SourceManager::AddBuffer(std::string n
     return RegisterBuffer(std::move(name), std::move(*buffer));
 }
 
-std::expected<FileID, SourceManagerError> SourceManager::RegisterBuffer(std::string name, SourceBuffer buffer) {
+std::expected<FileID, SourceManagerError> SourceManager::RegisterBuffer(
+    std::string name, SourceBuffer buffer) {
     if (files.size() >= std::numeric_limits<std::uint32_t>::max()) {
         return std::unexpected(SourceManagerError::TooManyFiles);
     }
