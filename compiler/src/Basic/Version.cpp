@@ -1,4 +1,4 @@
-#include <Moshiro/Basic/Version.hpp>
+#include "Moshiro/Basic/Version.hpp"
 
 namespace Moshiro {
 

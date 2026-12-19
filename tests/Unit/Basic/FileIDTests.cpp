@@ -1,4 +1,5 @@
 #include <Moshiro/Basic/FileID.hpp>
+#include <Moshiro/Basic/SourceManager.hpp>
 
 #include <doctest/doctest.h>
 
@@ -30,6 +31,42 @@ TEST_SUITE("Basic.FileID") {
 
         CHECK(copy == original);
         CHECK(copy.GetValue() == original.GetValue());
+    }
+
+    TEST_CASE("Registered files produce valid identifiers") {
+        SourceManager sources;
+
+        auto file = sources.AddBuffer("main.mosh", "");
+
+        REQUIRE(file.has_value());
+
+        CHECK(file->IsValid());
+        CHECK(static_cast<bool>(*file));
+        CHECK(file->GetValue() != 0);
+    }
+
+    TEST_CASE("Copying a valid identifier preserves its identity") {
+        SourceManager sources;
+
+        auto file = sources.AddBuffer("main.mosh", "");
+
+        REQUIRE(file.has_value());
+
+        FileID copy = *file;
+
+        CHECK(copy.IsValid());
+        CHECK(copy == *file);
+        CHECK(copy.GetValue() == file->GetValue());
+    }
+
+    TEST_CASE("Valid and invalid identifiers compare unequal") {
+        SourceManager sources;
+
+        auto file = sources.AddBuffer("main.mosh", "");
+
+        REQUIRE(file.has_value());
+
+        CHECK(*file != FileID{});
     }
 }
 

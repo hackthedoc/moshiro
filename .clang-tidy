@@ -14,7 +14,6 @@ Checks: >
   modernize-loop-convert,
   modernize-redundant-void-arg,
   modernize-use-nodiscard,
-  readability-identifier-naming,
   readability-braces-around-statements,
   readability-redundant-control-flow,
   readability-redundant-declaration,

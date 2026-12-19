@@ -1,4 +1,5 @@
 #include <Moshiro/Basic/SourceLocation.hpp>
+#include <Moshiro/Basic/SourceManager.hpp>
 
 #include <doctest/doctest.h>
 
@@ -59,6 +60,62 @@ TEST_SUITE("Basic.SourceLocation") {
         CHECK(copy == original);
         CHECK(copy.GetOffset() == 128);
         CHECK(copy.GetFileID() == original.GetFileID());
+    }
+
+    TEST_CASE("Valid file produces a valid source location") {
+        SourceManager sources;
+
+        auto file = sources.AddBuffer("main.mosh", "Hello");
+
+        REQUIRE(file.has_value());
+
+        SourceLocation location{*file, 2};
+
+        CHECK(location.IsValid());
+        CHECK(static_cast<bool>(location));
+        CHECK(location.GetFileID() == *file);
+        CHECK(location.GetOffset() == 2);
+    }
+
+    TEST_CASE("Beginning of a file is a valid location") {
+        SourceManager sources;
+
+        auto file = sources.AddBuffer("main.mosh", "Hello");
+
+        REQUIRE(file.has_value());
+
+        SourceLocation location{*file, 0};
+
+        CHECK(location.IsValid());
+        CHECK(sources.IsValid(location));
+    }
+
+    TEST_CASE("Identical offsets in different files compare unequal") {
+        SourceManager sources;
+
+        auto first = sources.AddBuffer("first.mosh", "Hello");
+        auto second = sources.AddBuffer("second.mosh", "Hello");
+
+        REQUIRE(first.has_value());
+        REQUIRE(second.has_value());
+
+        SourceLocation firstLocation{*first, 2};
+        SourceLocation secondLocation{*second, 2};
+
+        CHECK(firstLocation != secondLocation);
+    }
+
+    TEST_CASE("Structural validity is independent of buffer bounds") {
+        SourceManager sources;
+
+        auto file = sources.AddBuffer("main.mosh", "Hello");
+
+        REQUIRE(file.has_value());
+
+        SourceLocation location{*file, 100};
+
+        CHECK(location.IsValid());
+        CHECK_FALSE(sources.IsValid(location));
     }
 }
 
