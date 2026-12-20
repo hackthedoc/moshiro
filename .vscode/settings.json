@@ -14,5 +14,9 @@
     "files.exclude": {
         "**/.xmake": true,
         "**/.cache": true
+    },
+
+    "files.associations": {
+        "DiagnosticDefinitions.def": "cpp"
     }
 }

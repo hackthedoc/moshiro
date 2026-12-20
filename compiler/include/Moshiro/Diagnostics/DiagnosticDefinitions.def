@@ -1,0 +1,34 @@
+#ifndef MOSHIRO_DIAGNOSTIC
+#error "MOSHIRO_DIAGNOSTIC must be defined before including this file"
+#endif
+
+// clang-format off
+
+// Source management
+MOSHIRO_DIAGNOSTIC(FileOpenFailed,        1, Error, "unable to open source file")
+MOSHIRO_DIAGNOSTIC(FileReadFailed,        2, Error, "unable to read source file")
+MOSHIRO_DIAGNOSTIC(FileTooLarge,          3, Error, "source file exceeds the supported size")
+MOSHIRO_DIAGNOSTIC(FileSizeQueryFailed,   4, Error, "unable to determine source file size")
+MOSHIRO_DIAGNOSTIC(TooManyFiles,          5, Fatal, "maximum number of source files exceeded")
+
+// Source encoding
+MOSHIRO_DIAGNOSTIC(InvalidUTF8,          10, Error, "invalid UTF-8 sequence")
+MOSHIRO_DIAGNOSTIC(InvalidByteOrderMark, 11, Error, "unexpected byte order mark")
+MOSHIRO_DIAGNOSTIC(InvalidLineEnding,    12, Error, "invalid line ending")
+
+// Diagnostic engine
+MOSHIRO_DIAGNOSTIC(TooManyErrors,        90, Fatal, "too many errors emitted, stopping compilation")
+
+// Lexical analysis
+MOSHIRO_DIAGNOSTIC(UnexpectedCharacter,         100, Error, "unexpected character")
+MOSHIRO_DIAGNOSTIC(UnterminatedBlockComment,    101, Error, "unterminated block comment")
+MOSHIRO_DIAGNOSTIC(InvalidNumericSeparator,     102, Error, "invalid numeric separator")
+MOSHIRO_DIAGNOSTIC(InvalidBinaryDigit,          103, Error, "invalid digit in binary literal")
+MOSHIRO_DIAGNOSTIC(InvalidOctalDigit,           104, Error, "invalid digit in octal literal")
+MOSHIRO_DIAGNOSTIC(InvalidHexadecimalDigit,     105, Error, "invalid digit in hexadecimal literal")
+MOSHIRO_DIAGNOSTIC(UnterminatedStringLiteral,   106, Error, "unterminated string literal")
+MOSHIRO_DIAGNOSTIC(UnterminatedCharacterLiteral,107, Error, "unterminated character literal")
+MOSHIRO_DIAGNOSTIC(InvalidEscapeSequence,       108, Error, "invalid escape sequence")
+MOSHIRO_DIAGNOSTIC(InvalidUnicodeEscape,        109, Error, "invalid Unicode escape sequence")
+
+// clang-format on
