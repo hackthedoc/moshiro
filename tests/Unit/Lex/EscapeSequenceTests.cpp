@@ -22,6 +22,21 @@ static_assert(EscapeSequence::Decode(R"(\xFF)", EscapeSequence::Context::String)
 
 static_assert(!EscapeSequence::Decode(R"(\x80)", EscapeSequence::Context::Character).has_value());
 
+static_assert(
+    EscapeSequence::Decode(R"(\u{41})", EscapeSequence::Context::Character)->value == U'A');
+
+static_assert(
+    EscapeSequence::Decode(R"(\u{1F344})", EscapeSequence::Context::String)->value == 0x1F344);
+
+static_assert(
+    !EscapeSequence::Decode(R"(\u{D800})", EscapeSequence::Context::Character).has_value());
+
+static_assert(
+    !EscapeSequence::Decode(R"(\u{110000})", EscapeSequence::Context::String).has_value());
+
+static_assert(
+    !EscapeSequence::Decode(R"(\u{0000000})", EscapeSequence::Context::String).has_value());
+
 } // namespace
 
 TEST_SUITE("Lex.EscapeSequence") {
@@ -324,6 +339,172 @@ TEST_SUITE("Lex.EscapeSequence") {
             CHECK(identifierResult.error().error == Error::UnknownEscape);
             CHECK(identifierResult.error().width == 2);
         }
+    }
+
+    TEST_CASE("Unicode escapes decode to scalar values") {
+        using namespace EscapeSequence;
+
+        struct TestCase {
+            std::string_view source;
+            char32_t value;
+        };
+
+        constexpr TestCase cases[] = {
+            {R"(\u{0})", 0x0000},
+            {R"(\u{00})", 0x0000},
+            {R"(\u{000000})", 0x0000},
+            {R"(\u{41})", U'A'},
+            {R"(\u{0041})", U'A'},
+            {R"(\u{000041})", U'A'},
+            {R"(\u{7F})", 0x007F},
+            {R"(\u{80})", 0x0080},
+            {R"(\u{FF})", 0x00FF},
+            {R"(\u{20AC})", 0x20AC},
+            {R"(\u{1F344})", 0x1F344},
+            {R"(\u{1f344})", 0x1F344},
+            {R"(\u{10FFFF})", 0x10FFFF},
+        };
+
+        for (const auto context : {Context::Character, Context::String}) {
+            for (const auto& test : cases) {
+                CAPTURE(test.source);
+
+                const auto result = Decode(test.source, context);
+
+                REQUIRE(result.has_value());
+
+                CHECK(result->value == test.value);
+                CHECK(result->width == test.source.size());
+                CHECK(result->kind == Kind::Scalar);
+            }
+        }
+    }
+
+    TEST_CASE("Unicode escapes enforce scalar value boundaries") {
+        using namespace EscapeSequence;
+
+        struct TestCase {
+            std::string_view source;
+            bool valid;
+        };
+
+        constexpr TestCase cases[] = {
+            {R"(\u{D7FF})", true},
+            {R"(\u{D800})", false},
+            {R"(\u{DBFF})", false},
+            {R"(\u{DC00})", false},
+            {R"(\u{DFFF})", false},
+            {R"(\u{E000})", true},
+            {R"(\u{FFFF})", true},
+            {R"(\u{10000})", true},
+            {R"(\u{10FFFF})", true},
+            {R"(\u{110000})", false},
+            {R"(\u{FFFFFF})", false},
+        };
+
+        for (const auto& test : cases) {
+            CAPTURE(test.source);
+
+            const auto result = Decode(test.source, Context::Character);
+
+            REQUIRE(result.has_value() == test.valid);
+
+            if (!test.valid) {
+                CHECK(result.error().error == Error::InvalidUnicodeScalar);
+                CHECK(result.error().width == test.source.size());
+            }
+        }
+    }
+
+    TEST_CASE("Malformed Unicode escapes produce precise errors") {
+        using namespace EscapeSequence;
+
+        struct TestCase {
+            std::string_view source;
+            Error error;
+            std::size_t width;
+        };
+
+        constexpr TestCase cases[] = {
+            {R"(\u)", Error::MissingUnicodeOpeningBrace, 2},
+            {R"(\u41)", Error::MissingUnicodeOpeningBrace, 2},
+            {R"(\u0041)", Error::MissingUnicodeOpeningBrace, 2},
+
+            {R"(\u{)", Error::MissingUnicodeClosingBrace, 3},
+            {R"(\u{41)", Error::MissingUnicodeClosingBrace, 5},
+            {R"(\u{41")", Error::MissingUnicodeClosingBrace, 5},
+            {R"(\u{41')", Error::MissingUnicodeClosingBrace, 5},
+
+            {R"(\u{})", Error::EmptyUnicodeEscape, 4},
+
+            {R"(\u{G})", Error::InvalidUnicodeDigit, 3},
+            {R"(\u{4G})", Error::InvalidUnicodeDigit, 4},
+            {R"(\u{1_2})", Error::InvalidUnicodeDigit, 4},
+            {R"(\u{ 41})", Error::InvalidUnicodeDigit, 3},
+            {R"(\u{-1})", Error::InvalidUnicodeDigit, 3},
+
+            {R"(\u{0000041})", Error::TooManyUnicodeDigits, 11},
+            {R"(\u{1234567})", Error::TooManyUnicodeDigits, 11},
+        };
+
+        for (const auto context : {Context::Character, Context::String}) {
+            for (const auto& test : cases) {
+                CAPTURE(test.source);
+
+                const auto result = Decode(test.source, context);
+
+                REQUIRE_FALSE(result.has_value());
+
+                CHECK(result.error().error == test.error);
+                CHECK(result.error().width == test.width);
+            }
+        }
+    }
+
+    TEST_CASE("Unicode escapes preserve physical line endings") {
+        using namespace EscapeSequence;
+
+        constexpr std::string_view cases[] = {
+            "\\u{41\n",
+            "\\u{41\r",
+            "\\u{41\r\n",
+        };
+
+        for (const auto source : cases) {
+            CAPTURE(source);
+
+            const auto result = Decode(source, Context::String);
+
+            REQUIRE_FALSE(result.has_value());
+
+            CHECK(result.error().error == Error::MissingUnicodeClosingBrace);
+            CHECK(result.error().width == 5);
+        }
+    }
+
+    TEST_CASE("Unicode escapes preserve subsequent source text") {
+        using namespace EscapeSequence;
+
+        const auto result = Decode(R"(\u{41}Hello)", Context::String);
+
+        REQUIRE(result.has_value());
+
+        CHECK(result->value == U'A');
+        CHECK(result->width == 6);
+        CHECK(result->kind == Kind::Scalar);
+    }
+
+    TEST_CASE("Excessively long Unicode escapes are rejected safely") {
+        using namespace EscapeSequence;
+
+        constexpr std::string_view source = R"(\u{FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF})";
+
+        const auto result = Decode(source, Context::String);
+
+        REQUIRE_FALSE(result.has_value());
+
+        CHECK(result.error().error == Error::TooManyUnicodeDigits);
+        CHECK(result.error().width == source.size());
     }
 }
 
