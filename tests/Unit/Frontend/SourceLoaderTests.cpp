@@ -6,7 +6,6 @@
 #include <filesystem>
 #include <string>
 
-
 namespace Moshiro {
 
 namespace {
@@ -187,6 +186,228 @@ TEST_SUITE("Frontend.SourceLoader") {
         CHECK(valid.has_value());
 
         CHECK(diagnostics.GetErrorCount() == 1);
+    }
+
+    TEST_CASE_FIXTURE(SourceLoaderFixture, "Physical null characters are rejected") {
+        const std::string source{"Hello\0World", 11};
+
+        const auto file = loader.LoadMemory("main.mosh", source);
+
+        CHECK_FALSE(file.has_value());
+        CHECK(diagnostics.HasErrors());
+        CHECK_FALSE(diagnostics.HasFatalError());
+
+        const auto errors = diagnostics.GetDiagnostics();
+
+        REQUIRE(errors.size() == 1);
+
+        CHECK(errors[0].GetID() == DiagnosticID::NullCharacterInSource);
+        CHECK(errors[0].GetLocation().GetOffset() == 5);
+    }
+
+    TEST_CASE_FIXTURE(SourceLoaderFixture, "A leading null character is rejected") {
+        const std::string source{"\0Hello", 6};
+
+        const auto file = loader.LoadMemory("main.mosh", source);
+
+        CHECK_FALSE(file.has_value());
+
+        const auto errors = diagnostics.GetDiagnostics();
+
+        REQUIRE(errors.size() == 1);
+
+        CHECK(errors[0].GetID() == DiagnosticID::NullCharacterInSource);
+        CHECK(errors[0].GetLocation().GetOffset() == 0);
+    }
+
+    TEST_CASE_FIXTURE(SourceLoaderFixture, "A trailing null character is rejected") {
+        const std::string source{"Hello\0", 6};
+
+        const auto file = loader.LoadMemory("main.mosh", source);
+
+        CHECK_FALSE(file.has_value());
+
+        const auto errors = diagnostics.GetDiagnostics();
+
+        REQUIRE(errors.size() == 1);
+
+        CHECK(errors[0].GetID() == DiagnosticID::NullCharacterInSource);
+        CHECK(errors[0].GetLocation().GetOffset() == 5);
+    }
+
+    TEST_CASE_FIXTURE(
+        SourceLoaderFixture, "A source containing only a null character is rejected") {
+        const std::string source(1, '\0');
+
+        const auto file = loader.LoadMemory("main.mosh", source);
+
+        CHECK_FALSE(file.has_value());
+
+        const auto errors = diagnostics.GetDiagnostics();
+
+        REQUIRE(errors.size() == 1);
+
+        CHECK(errors[0].GetID() == DiagnosticID::NullCharacterInSource);
+        CHECK(errors[0].GetLocation().GetOffset() == 0);
+    }
+
+    TEST_CASE_FIXTURE(SourceLoaderFixture, "Multiple null characters are reported") {
+        const std::string source{"A\0B\0C", 5};
+
+        const auto file = loader.LoadMemory("main.mosh", source);
+
+        CHECK_FALSE(file.has_value());
+        CHECK(diagnostics.GetErrorCount() == 2);
+
+        const auto errors = diagnostics.GetDiagnostics();
+
+        REQUIRE(errors.size() == 2);
+
+        CHECK(errors[0].GetID() == DiagnosticID::NullCharacterInSource);
+        CHECK(errors[0].GetLocation().GetOffset() == 1);
+
+        CHECK(errors[1].GetID() == DiagnosticID::NullCharacterInSource);
+        CHECK(errors[1].GetLocation().GetOffset() == 3);
+    }
+
+    TEST_CASE_FIXTURE(SourceLoaderFixture, "Null characters inside comments are rejected") {
+        const std::string source{"// A\0B", 6};
+
+        const auto file = loader.LoadMemory("main.mosh", source);
+
+        CHECK_FALSE(file.has_value());
+
+        const auto errors = diagnostics.GetDiagnostics();
+
+        REQUIRE(errors.size() == 1);
+
+        CHECK(errors[0].GetID() == DiagnosticID::NullCharacterInSource);
+        CHECK(errors[0].GetLocation().GetOffset() == 4);
+    }
+
+    TEST_CASE_FIXTURE(SourceLoaderFixture, "Null characters inside string literals are rejected") {
+        const std::string source{"\"A\0B\"", 5};
+
+        const auto file = loader.LoadMemory("main.mosh", source);
+
+        CHECK_FALSE(file.has_value());
+
+        const auto errors = diagnostics.GetDiagnostics();
+
+        REQUIRE(errors.size() == 1);
+
+        CHECK(errors[0].GetID() == DiagnosticID::NullCharacterInSource);
+        CHECK(errors[0].GetLocation().GetOffset() == 2);
+    }
+
+    TEST_CASE_FIXTURE(SourceLoaderFixture, "Null characters inside raw strings are rejected") {
+        const std::string source{"`A\0B`", 5};
+
+        const auto file = loader.LoadMemory("main.mosh", source);
+
+        CHECK_FALSE(file.has_value());
+
+        const auto errors = diagnostics.GetDiagnostics();
+
+        REQUIRE(errors.size() == 1);
+
+        CHECK(errors[0].GetID() == DiagnosticID::NullCharacterInSource);
+        CHECK(errors[0].GetLocation().GetOffset() == 2);
+    }
+
+    TEST_CASE_FIXTURE(SourceLoaderFixture, "Escaped null characters are accepted") {
+        const std::string source = R"(message := "Hello\0World")";
+
+        const auto file = loader.LoadMemory("main.mosh", source);
+
+        REQUIRE(file.has_value());
+
+        CHECK_FALSE(diagnostics.HasErrors());
+        CHECK(sources.GetText(*file) == source);
+    }
+
+    TEST_CASE_FIXTURE(SourceLoaderFixture, "Null escape spellings are preserved") {
+        const std::string source = R"("\0" "\x00" "\u{0}")";
+
+        const auto file = loader.LoadMemory("main.mosh", source);
+
+        REQUIRE(file.has_value());
+
+        CHECK_FALSE(diagnostics.HasErrors());
+        CHECK(sources.GetText(*file) == source);
+    }
+
+    TEST_CASE_FIXTURE(SourceLoaderFixture, "Null character diagnostics use UTF-8 byte offsets") {
+        const std::string source{"\xC3\xA9\0X", 4};
+
+        const auto file = loader.LoadMemory("main.mosh", source);
+
+        CHECK_FALSE(file.has_value());
+
+        const auto errors = diagnostics.GetDiagnostics();
+
+        REQUIRE(errors.size() == 1);
+
+        CHECK(errors[0].GetID() == DiagnosticID::NullCharacterInSource);
+        CHECK(errors[0].GetLocation().GetOffset() == 2);
+    }
+
+    TEST_CASE_FIXTURE(SourceLoaderFixture, "Null character diagnostics preserve BOM offsets") {
+        const std::string source{"\xEF\xBB\xBF\0X", 5};
+
+        const auto file = loader.LoadMemory("main.mosh", source);
+
+        CHECK_FALSE(file.has_value());
+
+        const auto errors = diagnostics.GetDiagnostics();
+
+        REQUIRE(errors.size() == 1);
+
+        CHECK(errors[0].GetID() == DiagnosticID::NullCharacterInSource);
+        CHECK(errors[0].GetLocation().GetOffset() == 3);
+    }
+
+    TEST_CASE_FIXTURE(
+        SourceLoaderFixture, "Null characters and invalid line endings are both reported") {
+        const std::string source{"A\0B\rC", 5};
+
+        const auto file = loader.LoadMemory("main.mosh", source);
+
+        CHECK_FALSE(file.has_value());
+
+        const auto errors = diagnostics.GetDiagnostics();
+
+        REQUIRE(errors.size() == 2);
+
+        CHECK(errors[0].GetID() == DiagnosticID::NullCharacterInSource);
+        CHECK(errors[0].GetLocation().GetOffset() == 1);
+
+        CHECK(errors[1].GetID() == DiagnosticID::InvalidLineEnding);
+        CHECK(errors[1].GetLocation().GetOffset() == 3);
+    }
+
+    TEST_CASE_FIXTURE(SourceLoaderFixture,
+        "Sources containing null characters remain available for diagnostics") {
+        const std::string source{"A\0B", 3};
+
+        const auto file = loader.LoadMemory("main.mosh", source);
+
+        CHECK_FALSE(file.has_value());
+
+        const auto errors = diagnostics.GetDiagnostics();
+
+        REQUIRE(errors.size() == 1);
+
+        const auto location = errors.front().GetLocation();
+
+        CHECK(sources.IsValid(location));
+
+        const auto text = sources.GetText(location.GetFileID());
+
+        REQUIRE(text.has_value());
+
+        CHECK(text->size() == 3);
+        CHECK(*text == source);
     }
 }
 

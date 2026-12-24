@@ -114,7 +114,7 @@ bool SourceLoader::Validate(FileID file) {
         MOSHIRO_UNREACHABLE("Cannot validate unregistered source file {}", file.GetValue());
     }
 
-    constexpr std::size_t BOMSize = 3;
+    constexpr std::size_t BOMSize = UTF8::BOM.size();
 
     const auto text = *source;
 
@@ -142,6 +142,21 @@ bool SourceLoader::Validate(FileID file) {
         }
 
         const auto remaining = text.substr(offset);
+
+        if (remaining.front() == '\0') {
+            const SourceLocation location{file, static_cast<std::uint32_t>(offset)};
+
+            diagnostics.Report(DiagnosticID::NullCharacterInSource, location)
+                       .Primary(SourceRange{location, 1}, "unexpectexd null character")
+                       .Help("Remove the null character or use an escape sequence in a compatible literal")
+                       .Emit();
+
+            valid = false;
+            offset++;
+
+            continue;
+
+        }
 
         if (remaining.front() == '\r') {
             if (remaining.starts_with("\r\n")) {

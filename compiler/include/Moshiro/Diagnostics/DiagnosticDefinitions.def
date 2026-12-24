@@ -12,9 +12,10 @@ MOSHIRO_DIAGNOSTIC(FileSizeQueryFailed,   4, Error, "unable to determine source 
 MOSHIRO_DIAGNOSTIC(TooManyFiles,          5, Fatal, "maximum number of source files exceeded")
 
 // Source encoding
-MOSHIRO_DIAGNOSTIC(InvalidUTF8,          10, Error, "invalid UTF-8 sequence")
-MOSHIRO_DIAGNOSTIC(InvalidByteOrderMark, 11, Error, "unexpected byte order mark")
-MOSHIRO_DIAGNOSTIC(InvalidLineEnding,    12, Error, "invalid line ending")
+MOSHIRO_DIAGNOSTIC(InvalidUTF8,           10, Error, "invalid UTF-8 sequence")
+MOSHIRO_DIAGNOSTIC(InvalidByteOrderMark,  11, Error, "unexpected byte order mark")
+MOSHIRO_DIAGNOSTIC(InvalidLineEnding,     12, Error, "invalid line ending")
+MOSHIRO_DIAGNOSTIC(NullCharacterInSource, 13, Error, "null character in source file")
 
 // Diagnostic engine
 MOSHIRO_DIAGNOSTIC(TooManyErrors,        90, Fatal, "too many errors emitted, stopping compilation")
@@ -30,5 +31,12 @@ MOSHIRO_DIAGNOSTIC(UnterminatedStringLiteral,   106, Error, "unterminated string
 MOSHIRO_DIAGNOSTIC(UnterminatedCharacterLiteral,107, Error, "unterminated character literal")
 MOSHIRO_DIAGNOSTIC(InvalidEscapeSequence,       108, Error, "invalid escape sequence")
 MOSHIRO_DIAGNOSTIC(InvalidUnicodeEscape,        109, Error, "invalid Unicode escape sequence")
+MOSHIRO_DIAGNOSTIC(UnterminatedQuotedIdentifier,110, Error, "unterminated quoted identifier")
+MOSHIRO_DIAGNOSTIC(EmptyQuotedIdentifier,       111, Error, "quoted identifier cannot be empty")
+MOSHIRO_DIAGNOSTIC(QuotedDiscardIdentifier,     112, Error, "discard identifier cannot be quoted")
+MOSHIRO_DIAGNOSTIC(MissingBaseDigits,           113, Error, "expected digits after numeric base prefix")
+MOSHIRO_DIAGNOSTIC(MissingExponentDigits,       114, Error, "expected digits in numeric exponent")
+MOSHIRO_DIAGNOSTIC(UnsupportedNumericSuffix,    115, Error, "numeric literal suffixes are not supported")
+MOSHIRO_DIAGNOSTIC(InvalidBasePrefix,           116, Error, "invalid numeric base prefix")
 
 // clang-format on

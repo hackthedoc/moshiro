@@ -1,0 +1,179 @@
+#ifndef MOSHIRO_TOKEN
+#define MOSHIRO_TOKEN(Name)
+#endif
+
+#ifndef MOSHIRO_IDENTIFIER
+#define MOSHIRO_IDENTIFIER(Name, Spelling) MOSHIRO_TOKEN(Name)
+#endif
+
+#ifndef MOSHIRO_LITERAL
+#define MOSHIRO_LITERAL(Name) MOSHIRO_TOKEN(Name)
+#endif
+
+#ifndef MOSHIRO_INTERPOLATION
+#define MOSHIRO_INTERPOLATION(Name, Spelling) MOSHIRO_TOKEN(Name)
+#endif
+
+#ifndef MOSHIRO_KEYWORD
+#define MOSHIRO_KEYWORD(Name, Spelling) MOSHIRO_TOKEN(Kw##Name)
+#endif
+
+#ifndef MOSHIRO_OPERATOR
+#define MOSHIRO_OPERATOR(Name, Spelling) MOSHIRO_TOKEN(Name)
+#endif
+
+#ifndef MOSHIRO_PUNCTUATION
+#define MOSHIRO_PUNCTUATION(Name, Spelling) MOSHIRO_TOKEN(Name)
+#endif
+
+// clang-format off
+
+// Special tokens
+MOSHIRO_TOKEN(Invalid)
+MOSHIRO_TOKEN(EndOfFile)
+
+// Identifiers
+MOSHIRO_IDENTIFIER(Identifier, "")
+MOSHIRO_IDENTIFIER(QuotedIdentifier, "")
+MOSHIRO_IDENTIFIER(Discard, "_")
+
+// Literals
+MOSHIRO_LITERAL(IntegerLiteral)
+MOSHIRO_LITERAL(FloatingPointLiteral)
+MOSHIRO_LITERAL(CharacterLiteral)
+MOSHIRO_LITERAL(StringLiteral)
+MOSHIRO_LITERAL(RawStringLiteral)
+
+// String interpolation
+MOSHIRO_INTERPOLATION(InterpolatedStringStart, "$\"")
+MOSHIRO_INTERPOLATION(StringText, "")
+MOSHIRO_INTERPOLATION(InterpolationStart, "{")
+MOSHIRO_INTERPOLATION(FormatText, "")
+MOSHIRO_INTERPOLATION(InterpolationEnd, "}")
+MOSHIRO_INTERPOLATION(InterpolatedStringEnd, "\"")
+
+// Keywords
+MOSHIRO_KEYWORD(Abstract,  "abstract")
+MOSHIRO_KEYWORD(As,        "as")
+MOSHIRO_KEYWORD(Base,      "base")
+MOSHIRO_KEYWORD(Break,     "break")
+MOSHIRO_KEYWORD(Catch,     "catch")
+MOSHIRO_KEYWORD(Const,     "const")
+MOSHIRO_KEYWORD(Continue,  "continue")
+MOSHIRO_KEYWORD(Else,      "else")
+MOSHIRO_KEYWORD(Enum,      "enum")
+MOSHIRO_KEYWORD(Export,    "export")
+MOSHIRO_KEYWORD(Extern,    "extern")
+MOSHIRO_KEYWORD(False,     "false")
+MOSHIRO_KEYWORD(Final,     "final")
+MOSHIRO_KEYWORD(For,       "for")
+MOSHIRO_KEYWORD(If,        "if")
+MOSHIRO_KEYWORD(In,        "in")
+MOSHIRO_KEYWORD(Interface, "interface")
+MOSHIRO_KEYWORD(Is,        "is")
+MOSHIRO_KEYWORD(Loop,      "loop")
+MOSHIRO_KEYWORD(Match,     "match")
+MOSHIRO_KEYWORD(Move,      "move")
+MOSHIRO_KEYWORD(Null,      "null")
+MOSHIRO_KEYWORD(Operator,  "operator")
+MOSHIRO_KEYWORD(Override,  "override")
+MOSHIRO_KEYWORD(Private,   "private")
+MOSHIRO_KEYWORD(Protected, "protected")
+MOSHIRO_KEYWORD(Public,    "public")
+MOSHIRO_KEYWORD(Return,    "return")
+MOSHIRO_KEYWORD(Self,      "self")
+MOSHIRO_KEYWORD(Static,    "static")
+MOSHIRO_KEYWORD(Struct,    "struct")
+MOSHIRO_KEYWORD(True,      "true")
+MOSHIRO_KEYWORD(Try,       "try")
+MOSHIRO_KEYWORD(Type,      "type")
+MOSHIRO_KEYWORD(Union,     "union")
+MOSHIRO_KEYWORD(Unsafe,    "unsafe")
+MOSHIRO_KEYWORD(Use,       "use")
+MOSHIRO_KEYWORD(Virtual,   "virtual")
+MOSHIRO_KEYWORD(Where,     "where")
+MOSHIRO_KEYWORD(While,     "while")
+
+// Arithmetic operators
+MOSHIRO_OPERATOR(Plus,                 "+")
+MOSHIRO_OPERATOR(Minus,                "-")
+MOSHIRO_OPERATOR(Star,                 "*")
+MOSHIRO_OPERATOR(Slash,                "/")
+MOSHIRO_OPERATOR(Percent,              "%")
+MOSHIRO_OPERATOR(StartStar,            "**")
+
+// Increment and decrement
+MOSHIRO_OPERATOR(PlusPlus,             "++")
+MOSHIRO_OPERATOR(MinusMinus,           "--")
+
+// Comparison operators
+MOSHIRO_OPERATOR(EqualEqual,           "==")
+MOSHIRO_OPERATOR(BangEqual,            "!=")
+MOSHIRO_OPERATOR(Less,                 "<")
+MOSHIRO_OPERATOR(Greater,              ">")
+MOSHIRO_OPERATOR(LessEqual,            "<=")
+MOSHIRO_OPERATOR(GreaterEqual,         ">=")
+MOSHIRO_OPERATOR(Spaceship,            "<=>")
+
+// Logical operators
+MOSHIRO_OPERATOR(AmpAmp,               "&&")
+MOSHIRO_OPERATOR(PipePipe,             "||")
+MOSHIRO_OPERATOR(Bang,                 "!")
+
+// Bitwise operators
+MOSHIRO_OPERATOR(Amp,                  "&")
+MOSHIRO_OPERATOR(Pipe,                 "|")
+MOSHIRO_OPERATOR(Caret,                "^")
+MOSHIRO_OPERATOR(Tilde,                "~")
+MOSHIRO_OPERATOR(LessLess,             "<<")
+MOSHIRO_OPERATOR(GreaterGreater,       ">>")
+
+// Declaration and assignment operators
+MOSHIRO_OPERATOR(ColonEqual,           ":=")
+MOSHIRO_OPERATOR(Equal,                "=")
+MOSHIRO_OPERATOR(PlusEqual,            "+=")
+MOSHIRO_OPERATOR(MinusEqual,           "-=")
+MOSHIRO_OPERATOR(StarEqual,            "*=")
+MOSHIRO_OPERATOR(SlashEqual,           "/=")
+MOSHIRO_OPERATOR(PercentEqual,         "%=")
+MOSHIRO_OPERATOR(StartStarEqual,       "**=")
+MOSHIRO_OPERATOR(AmpEqual,             "&=")
+MOSHIRO_OPERATOR(PipeEqual,            "|=")
+MOSHIRO_OPERATOR(CaretEqual,           "^=")
+MOSHIRO_OPERATOR(LessLessEqual,        "<<=")
+MOSHIRO_OPERATOR(GreaterGreaterEqual,  ">>=")
+MOSHIRO_OPERATOR(QuestionQuestionEqual,"?\?=")
+
+// Optional operators
+MOSHIRO_OPERATOR(QuestionDot,          "?.")
+MOSHIRO_OPERATOR(QuestionQuestion,     "??")
+
+// Range operators
+MOSHIRO_OPERATOR(DotDot,               "..")
+MOSHIRO_OPERATOR(DotDotEqual,          "..=")
+
+// Punctuation
+MOSHIRO_PUNCTUATION(LeftParen,    "(")
+MOSHIRO_PUNCTUATION(RightParen,   ")")
+MOSHIRO_PUNCTUATION(LeftBracket,  "[")
+MOSHIRO_PUNCTUATION(RightBracket, "]")
+MOSHIRO_PUNCTUATION(LeftBrace,    "{")
+MOSHIRO_PUNCTUATION(RightBrace,   "}")
+MOSHIRO_PUNCTUATION(Comma,        ",")
+MOSHIRO_PUNCTUATION(Dot,          ".")
+MOSHIRO_PUNCTUATION(Colon,        ":")
+MOSHIRO_PUNCTUATION(Semicolon,    ";")
+MOSHIRO_PUNCTUATION(At,           "@")
+MOSHIRO_PUNCTUATION(Dollar,       "$")
+MOSHIRO_PUNCTUATION(Arrow,        "->")
+MOSHIRO_PUNCTUATION(FatArrow,     "=>")
+
+// clang-format on
+
+#undef MOSHIRO_PUNCTUATION
+#undef MOSHIRO_OPERATOR
+#undef MOSHIRO_KEYWORD
+#undef MOSHIRO_INTERPOLATION
+#undef MOSHIRO_LITERAL
+#undef MOSHIRO_IDENTIFIER
+#undef MOSHIRO_TOKEN

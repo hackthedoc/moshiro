@@ -25,9 +25,11 @@ struct Failure {
     Error reason;
 };
 
+inline constexpr std::string_view BOM = "\xEF\xBB\xBF";
+
 [[nodiscard]]
 constexpr bool HasBOM(std::string_view text) noexcept {
-    return text.starts_with("\xEF\xBB\xBF");
+    return text.starts_with(BOM);
 }
 
 [[nodiscard]]
