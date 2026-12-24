@@ -506,6 +506,160 @@ TEST_SUITE("Lex.EscapeSequence") {
         CHECK(result.error().error == Error::TooManyUnicodeDigits);
         CHECK(result.error().width == source.size());
     }
+
+    TEST_CASE("Escape recognition guarantees bounded forward progress") {
+        using namespace EscapeSequence;
+
+        constexpr std::string_view cases[] = {
+            "\\",
+            "\\\n",
+            "\\\r\n",
+            R"(\q)",
+            R"(\n)",
+            R"(\\)",
+            R"(\x)",
+            R"(\x0)",
+            R"(\xGG)",
+            R"(\xFF)",
+            R"(\u)",
+            R"(\u{)",
+            R"(\u{})",
+            R"(\u{G})",
+            R"(\u{41})",
+            R"(\u{D800})",
+            R"(\u{110000})",
+            R"(\u{123456789})",
+            R"(\u{1F344})",
+        };
+
+        for (const auto context : {
+                 Context::Character,
+                 Context::String,
+                 Context::QuotedIdentifier,
+             }) {
+            for (const auto source : cases) {
+                CAPTURE(source);
+
+                const auto result = Decode(source, context);
+
+                const std::size_t width = result ? result->width : result.error().width;
+
+                CHECK(width > 0);
+                CHECK(width <= source.size());
+            }
+        }
+    }
+
+    TEST_CASE("Truncated escape sequences are rejected safely") {
+        using namespace EscapeSequence;
+
+        constexpr std::string_view cases[] = {
+            R"(\n)",
+            R"(\x41)",
+            R"(\u{41})",
+            R"(\u{1F344})",
+            R"(\u{10FFFF})",
+        };
+
+        for (const auto source : cases) {
+            for (std::size_t length = 1; length < source.size(); ++length) {
+                const auto truncated = source.substr(0, length);
+
+                CAPTURE(source);
+                CAPTURE(length);
+
+                const auto result = Decode(truncated, Context::String);
+
+                REQUIRE_FALSE(result.has_value());
+
+                CHECK(result.error().width == truncated.size());
+            }
+        }
+    }
+
+    TEST_CASE("Adjacent escapes are decoded independently") {
+        using namespace EscapeSequence;
+
+        std::string_view remaining = R"(\n\x41\u{1F344}\t)";
+
+        constexpr char32_t values[] = {
+            U'\n',
+            U'A',
+            0x1F344,
+            U'\t',
+        };
+
+        constexpr std::size_t widths[] = {
+            2,
+            4,
+            9,
+            2,
+        };
+
+        constexpr Kind kinds[] = {
+            Kind::Scalar,
+            Kind::Byte,
+            Kind::Scalar,
+            Kind::Scalar,
+        };
+
+        for (std::size_t i = 0; i < 4; ++i) {
+            CAPTURE(i);
+
+            REQUIRE_FALSE(remaining.empty());
+
+            const auto result = Decode(remaining, Context::String);
+
+            REQUIRE(result.has_value());
+
+            CHECK(result->value == values[i]);
+            CHECK(result->width == widths[i]);
+            CHECK(result->kind == kinds[i]);
+
+            remaining.remove_prefix(result->width);
+        }
+
+        CHECK(remaining.empty());
+    }
+
+    TEST_CASE("Equal numeric values preserve byte and scalar semantics") {
+        using namespace EscapeSequence;
+
+        const auto byte = Decode(R"(\xFF)", Context::String);
+        const auto scalar = Decode(R"(\u{FF})", Context::String);
+
+        REQUIRE(byte.has_value());
+        REQUIRE(scalar.has_value());
+
+        CHECK(byte->value == scalar->value);
+
+        CHECK(byte->kind == Kind::Byte);
+        CHECK(scalar->kind == Kind::Scalar);
+
+        CHECK(byte->width == 4);
+        CHECK(scalar->width == 6);
+    }
+
+    TEST_CASE("Escaped braces decode as ordinary values") {
+        using namespace EscapeSequence;
+
+        const auto openingByte = Decode(R"(\x7B)", Context::String);
+        const auto closingByte = Decode(R"(\x7D)", Context::String);
+
+        const auto openingScalar = Decode(R"(\u{7B})", Context::String);
+        const auto closingScalar = Decode(R"(\u{7D})", Context::String);
+
+        REQUIRE(openingByte.has_value());
+        REQUIRE(closingByte.has_value());
+        REQUIRE(openingScalar.has_value());
+        REQUIRE(closingScalar.has_value());
+
+        CHECK(openingByte->value == U'{');
+        CHECK(closingByte->value == U'}');
+
+        CHECK(openingScalar->value == U'{');
+        CHECK(closingScalar->value == U'}');
+    }
 }
 
 } // namespace Moshiro
