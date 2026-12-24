@@ -46,9 +46,42 @@ struct Failure {
     std::size_t width;
 };
 
+namespace Detail {
+
+[[nodiscard]]
+constexpr std::expected<Decoded, Failure> DecodeHexadecimal(
+    std::string_view text, Context context) noexcept {
+    MOSHIRO_ASSERT(text.starts_with("\\x"), "Expected a hexadecimal escape sequence");
+
+    char32_t value = 0;
+
+    for (std::size_t i = 2; i < 4; i++) {
+        if (i >= text.size()) {
+            return std::unexpected(Failure{Error::InvalidHexadecimalEscape, i});
+        }
+
+        const int digit = CharInfo::HexDigitValue(text[i]);
+
+        if (digit < 0) {
+            return std::unexpected(Failure{Error::InvalidHexadecimalEscape, i});
+        }
+
+        value = (value << 4u) | static_cast<char32_t>(digit);
+    }
+
+    if (context == Context::Character && value > 0x7F) {
+        return std::unexpected(Failure{Error::NonASCIICharacterEscape, 4});
+    }
+
+    return Decoded{value, 4, Kind::Byte};
+}
+
+} // namespace Detail
+
 [[nodiscard]]
 constexpr std::expected<Decoded, Failure> Decode(std::string_view text, Context context) noexcept {
-    MOSHIRO_ASSERT(!text.empty() && text.front() == '\\', "Expected an escape sequence beginning with a backslash");
+    MOSHIRO_ASSERT(!text.empty() && text.front() == '\\',
+        "Expected an escape sequence beginning with a backslash");
 
     if (text.size() < 2 || CharInfo::IsLineEndingStart(text[1])) {
         return std::unexpected(Failure{Error::IncompleteEscape, 1});
@@ -83,6 +116,9 @@ constexpr std::expected<Decoded, Failure> Decode(std::string_view text, Context 
 
         case '\'':
             return Decoded{U'\'', 2, Kind::Scalar};
+
+        case 'x':
+            return Detail::DecodeHexadecimal(text, context);
 
         default:
             break;
